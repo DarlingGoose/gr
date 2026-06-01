@@ -60,3 +60,17 @@ func TestOptionsGetters(t *testing.T) {
 		t.Fatalf("Dependencies() returned mutable state, first dep = %q", got)
 	}
 }
+
+func TestWithLogFile(t *testing.T) {
+	opts := ApplyOptions(
+		WithWorkingDir("/tmp/game"),
+		WithLogFile("/tmp/game.log"),
+	)
+
+	if got := opts.WorkingDir(); got != "/tmp/game" {
+		t.Fatalf("WorkingDir = %q, want /tmp/game", got)
+	}
+	if got := opts.LogFile(); got != "/tmp/game.log" {
+		t.Fatalf("LogFile = %q, want /tmp/game.log", got)
+	}
+}

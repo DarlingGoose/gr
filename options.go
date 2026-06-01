@@ -25,7 +25,7 @@ func WithWorkingDir(dir string) Option {
 }
 func WithLogFile(logFile string) Option {
 	return func(o *Options) {
-		o.workingDir = logFile
+		o.logFile = logFile
 	}
 }
 func WithArgs(args ...string) Option {
