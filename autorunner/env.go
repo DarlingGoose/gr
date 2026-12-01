@@ -66,7 +66,7 @@ func appendEnv(env []string, key, value string) []string {
 }
 
 func upsertEnvSpec(env []string, spec string) []string {
-	key, _, ok := strings.Cut(spec, "=")
+	key, val, ok := strings.Cut(spec, "=")
 	if !ok || key == "" {
 		return append(env, spec)
 	}
@@ -74,10 +74,53 @@ func upsertEnvSpec(env []string, spec string) []string {
 	prefix := key + "="
 	for i, existing := range env {
 		if strings.HasPrefix(existing, prefix) {
+			if key == "WINEDLLOVERRIDES" {
+				merged := mergeWineDLLOverrides(existing[len(prefix):], val)
+				env[i] = prefix + merged
+				return env
+			}
 			env[i] = spec
 			return env
 		}
 	}
 
 	return append(env, spec)
+}
+
+func mergeWineDLLOverrides(existing, incoming string) string {
+	type entry struct {
+		key  string
+		spec string
+	}
+	entries := make([]entry, 0, 4)
+	indexByKey := make(map[string]int)
+
+	addList := func(raw string) {
+		for _, part := range strings.Split(raw, ";") {
+			part = strings.TrimSpace(part)
+			if part == "" {
+				continue
+			}
+			dll, _, _ := strings.Cut(part, "=")
+			dllKey := strings.ToLower(strings.TrimSpace(dll))
+			if dllKey == "" {
+				continue
+			}
+			if idx, ok := indexByKey[dllKey]; ok {
+				entries[idx].spec = part
+				continue
+			}
+			indexByKey[dllKey] = len(entries)
+			entries = append(entries, entry{key: dllKey, spec: part})
+		}
+	}
+
+	addList(existing)
+	addList(incoming)
+
+	parts := make([]string, len(entries))
+	for i, e := range entries {
+		parts[i] = e.spec
+	}
+	return strings.Join(parts, ";")
 }

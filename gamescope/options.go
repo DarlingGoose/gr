@@ -22,23 +22,34 @@ type Options struct {
 	WineStartWait  bool
 	KillWineOnExit bool
 
-	Width        int
-	Height       int
-	RefreshRate  int
-	OutputWidth  int
-	OutputHeight int
+	Width          int
+	Height         int
+	RefreshRate    int
+	FramerateLimit int
+	OutputWidth    int
+	OutputHeight   int
 
-	Fullscreen bool
-	Borderless bool
-	ForceGrab  bool
+	Fullscreen             bool
+	Borderless             bool
+	ForceGrab              bool
+	ForceWindowsFullscreen bool
 
 	SteamDeckMode bool
 	ExposeWayland bool
 
-	Scaler string
-	Filter string
+	Scaler    string
+	Filter    string
+	Sharpness *int `json:",omitempty"`
 
 	ExtraArgs []string
+}
+
+func cloneIntPtr(v *int) *int {
+	if v == nil {
+		return nil
+	}
+	c := *v
+	return &c
 }
 
 func ApplyOptions(opts ...Option) Options {
@@ -51,10 +62,10 @@ func ApplyOptions(opts ...Option) Options {
 		KillWineOnExit: true,
 		Width:          1280,
 		Height:         720,
-		Borderless:     true,
+		Borderless:     false,
 		Fullscreen:     true,
-		OutputHeight:   1920,
-		OutputWidth:    1080,
+		OutputWidth:    1920,
+		OutputHeight:   1080,
 	}
 
 	for _, opt := range opts {
@@ -63,12 +74,14 @@ func ApplyOptions(opts ...Option) Options {
 		}
 	}
 
+	o.Sharpness = cloneIntPtr(o.Sharpness)
 	o.ExtraArgs = append([]string(nil), o.ExtraArgs...)
 
 	return o
 }
 
 func NewFromOptions(o Options) *Runner {
+	o.Sharpness = cloneIntPtr(o.Sharpness)
 	o.ExtraArgs = append([]string(nil), o.ExtraArgs...)
 	return &Runner{Options: o}
 }
@@ -203,6 +216,12 @@ func WithRefreshRate(hz int) Option {
 	}
 }
 
+func WithFramerateLimit(fps int) Option {
+	return func(r *Options) {
+		r.FramerateLimit = fps
+	}
+}
+
 func WithFullscreen(v bool) Option {
 	return func(r *Options) {
 		r.Fullscreen = v
@@ -218,6 +237,12 @@ func WithBorderless(v bool) Option {
 func WithForceGrab(v bool) Option {
 	return func(r *Options) {
 		r.ForceGrab = v
+	}
+}
+
+func WithForceWindowsFullscreen(v bool) Option {
+	return func(r *Options) {
+		r.ForceWindowsFullscreen = v
 	}
 }
 
@@ -242,6 +267,13 @@ func WithScaler(scaler string) Option {
 func WithFilter(filter string) Option {
 	return func(r *Options) {
 		r.Filter = filter
+	}
+}
+
+func WithSharpness(sharpness int) Option {
+	return func(r *Options) {
+		v := sharpness
+		r.Sharpness = &v
 	}
 }
 

@@ -95,17 +95,55 @@ func TestApplyOptionsDefaults(t *testing.T) {
 	if !o.KillWineOnExit {
 		t.Fatal("KillWineOnExit = false, want true")
 	}
+	if o.OutputWidth != 1920 || o.OutputHeight != 1080 {
+		t.Fatalf("output resolution = %dx%d, want 1920x1080", o.OutputWidth, o.OutputHeight)
+	}
+	if !o.Fullscreen {
+		t.Fatal("Fullscreen = false, want true")
+	}
+	if o.Borderless {
+		t.Fatal("Borderless = true, want false")
+	}
 }
 
 func TestGamescopeArgsIncludesScalerAndFilter(t *testing.T) {
 	r := New(
 		WithResolution(800, 600),
+		WithOutputResolution(0, 0),
 		WithFullscreen(true),
 		WithScaler("stretch"),
 		WithFilter("nearest"),
 	)
 
 	want := []string{"-w", "800", "-h", "600", "-f", "-S", "stretch", "-F", "nearest"}
+	if got := r.gamescopeArgs(); !reflect.DeepEqual(got, want) {
+		t.Fatalf("gamescopeArgs() = %#v, want %#v", got, want)
+	}
+}
+
+func TestGamescopeArgsIncludesUpscalingAndFramerateLimit(t *testing.T) {
+	r := New(
+		WithResolution(1280, 720),
+		WithOutputResolution(2560, 1440),
+		WithFramerateLimit(60),
+		WithFullscreen(false),
+		WithForceWindowsFullscreen(true),
+		WithScaler("fit"),
+		WithFilter("fsr"),
+		WithSharpness(0),
+	)
+
+	want := []string{
+		"-w", "1280",
+		"-h", "720",
+		"-W", "2560",
+		"-H", "1440",
+		"--framerate-limit", "60",
+		"--force-windows-fullscreen",
+		"-S", "fit",
+		"-F", "fsr",
+		"--sharpness", "0",
+	}
 	if got := r.gamescopeArgs(); !reflect.DeepEqual(got, want) {
 		t.Fatalf("gamescopeArgs() = %#v, want %#v", got, want)
 	}

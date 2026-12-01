@@ -26,6 +26,7 @@ func New(opts ...Option) *Runner {
 
 func (r *Runner) GetOptions() Options {
 	o := r.Options
+	o.Sharpness = cloneIntPtr(r.Sharpness)
 	o.ExtraArgs = append([]string(nil), r.ExtraArgs...)
 	return o
 }
@@ -189,6 +190,10 @@ func (r *Runner) gamescopeArgs() []string {
 		args = append(args, "-r", strconv.Itoa(r.RefreshRate))
 	}
 
+	if r.FramerateLimit > 0 {
+		args = append(args, "--framerate-limit", strconv.Itoa(r.FramerateLimit))
+	}
+
 	if r.Fullscreen {
 		args = append(args, "-f")
 	}
@@ -199,6 +204,10 @@ func (r *Runner) gamescopeArgs() []string {
 
 	if r.ForceGrab {
 		args = append(args, "--force-grab-cursor")
+	}
+
+	if r.ForceWindowsFullscreen {
+		args = append(args, "--force-windows-fullscreen")
 	}
 
 	if r.SteamDeckMode {
@@ -215,6 +224,10 @@ func (r *Runner) gamescopeArgs() []string {
 
 	if r.Filter != "" {
 		args = append(args, "-F", r.Filter)
+	}
+
+	if r.Sharpness != nil {
+		args = append(args, "--sharpness", strconv.Itoa(*r.Sharpness))
 	}
 
 	args = append(args, r.ExtraArgs...)
