@@ -38,3 +38,21 @@ func TestRecommendedWineEnv(t *testing.T) {
 		}
 	}
 }
+
+func TestRecommendedWineEnvMergesWineDLLOverrides(t *testing.T) {
+	env := RecommendedWineEnv(WineEnvConfig{
+		DisableWineMenuBuild: true,
+		Extra: []string{
+			"WINEDLLOVERRIDES=quartz=n,b;mfplat=n,b",
+			"WINEDLLOVERRIDES=quartz=b",
+		},
+	})
+
+	want := []string{
+		"WINEDLLOVERRIDES=winemenubuilder.exe=d;quartz=b;mfplat=n,b",
+	}
+
+	if len(env) != len(want) || env[0] != want[0] {
+		t.Fatalf("env = %#v, want %#v", env, want)
+	}
+}
